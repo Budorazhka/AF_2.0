@@ -13,7 +13,7 @@
   var UNITS = {
     '26-1': {slug: '26-1', interior: 'Ар-деко'},
     '28-3': {slug: '28-3', interior: 'Ар-деко'},
-    '40-5': {slug: '40-5', interior: 'Ар-деко', revision: '20261119-kitchen-405'},
+    '40-5': {slug: '40-5', interior: 'Ар-деко', revision: '20261204-blender-living'},
     '48-5': {slug: '48-5', interior: 'Ар-деко', revision: '20261119-bathroom-48'},
     '66': {slug: '66', interior: 'Ар-деко'},
     '81-8': {slug: '81-8', interior: 'Ар-деко', revision: '20261119-armchair-601'},
@@ -39,7 +39,7 @@
   function asset(slug, file, folder) {
     var revision = UNITS[slug] && UNITS[slug].revision;
     var url = base() + '/assets/residences/' + slug + '/' + (folder ? folder + '/' : '') + file + (revision ? '?v=' + revision : '');
-    if (file === 'model.html' || file === 'apartment.glb') url += (revision ? '&' : '?') + 'geometry=2';
+    if (file === 'model.html' || file === 'apartment.glb') url += (revision ? '&' : '?') + 'geometry=3';
     return url;
   }
   function hasMedia(apt) { return !!unitFor(apt); }

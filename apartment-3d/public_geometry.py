@@ -26,6 +26,12 @@ FINISH = {
     "bronze": ("#b08a55", 0.28, 0.64, None, 1, 1),
     "chrome": ("#c5ccd2", 0.17, 0.82, None, 1, 1),
     "leaf": ("#517048", 0.46, 0.01, None, 1, 1),
+    "spa-leaf": ("#41633a", 0.55, 0, None, 1, 1),
+    "spa-leaf-new": ("#718448", 0.58, 0, None, 1, 1),
+    "spa-leaf-dark": ("#345340", 0.53, 0, None, 1, 1),
+    "spa-stem": ("#67794a", 0.73, 0, None, 1, 1),
+    "spa-ceramic": ("#6a6053", 0.76, 0, None, 1, 1),
+    "spa-soil": ("#5b4736", 0.95, 0, None, 1, 1),
     "light": ("#fff2d9", 0.4, 0, None, 1, 1),
     "water": ("#549ca4", 0.14, 0.28, None, 1, 1),
     "satin": ("#c6c0b7", 0.24, 0.42, None, 1, 1),
@@ -101,7 +107,9 @@ class PublicScene(Scene):
             for obj in objects:
                 indices.extend(i + len(points) for i in obj["i"])
                 points.extend(obj["v"])
-            merged.mesh(name, points, indices, "#ffffff")
+            batch = merged.mesh(name, points, indices, "#ffffff")
+            if all("n" in obj for obj in objects):
+                batch["n"] = [normal for obj in objects for normal in obj["n"]]
         raw = merged.glb()
         (size,) = struct.unpack_from("<I", raw, 12)
         g = json.loads(raw[20 : 20 + size])

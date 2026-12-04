@@ -13,34 +13,47 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from lib import export  # noqa: E402
+from living_geometry import apply_living_geometry  # noqa: E402
 
 MODULES = ['u26_1', 'u28_3', 'u40_5', 'u48_5', 'u66_0', 'u81_8', 'u107_1', 'u113_7']
 
 
-def main(argv):
+def select_units(argv):
+    units = {mod.UNIT['slug']: mod for mod in (importlib.import_module(f'units.{name}') for name in MODULES)}
     wanted = set(argv)
-    failed = []
-    for name in MODULES:
-        mod_path = Path(__file__).resolve().parent / 'units' / f'{name}.py'
-        if not mod_path.exists():
-            continue
-        mod = importlib.import_module(f'units.{name}')
-        if wanted and mod.UNIT['slug'] not in wanted:
-            continue
-        scene = mod.build()
+    unknown = wanted.difference(units)
+    if unknown:
+        raise ValueError(f'Unknown apartment model: {", ".join(sorted(unknown))}')
+    return [mod for slug, mod in units.items() if not wanted or slug in wanted]
+
+
+def build_scene(mod):
+    scene = mod.build()
+    apply_living_geometry(scene, mod.__name__.split('.')[-1])
+    return scene
+
+
+def main(argv):
+    prepared = []
+    failed = False
+    for mod in select_units(argv):
+        scene = build_scene(mod)
         clashes = scene.clashes()
         stray = scene.outside(mod.FOOTPRINT)
-        count, size, res = export(scene, mod.UNIT)
-        status = 'ok'
         if clashes or stray:
-            status = f'{len(clashes)} clash, {len(stray)} stray'
-            failed.append(mod.UNIT['slug'])
-        print(f"{mod.UNIT['slug']:>6}  {count:4d} objects  {size / 1024:7.0f} KB  -> {res.relative_to(res.parents[2])}  [{status}]")
+            print(f"{mod.UNIT['slug']:>6}  {len(clashes)} clash, {len(stray)} stray")
+            failed = True
         for c in clashes:
             print(f'         clash: {c[0]} x {c[1]}  ({c[2]}m by {c[3]}m)')
         for st in stray:
             print(f'         outside footprint: {st[0]} at ({st[1]}, {st[2]})')
-    return 1 if failed else 0
+        prepared.append((mod.UNIT, scene))
+    if failed:
+        return 1
+    for unit, scene in prepared:
+        count, size, res = export(scene, unit)
+        print(f"{unit['slug']:>6}  {count:4d} objects  {size / 1024:7.0f} KB  -> {res.relative_to(res.parents[2])}  [ok]")
+    return 0
 
 
 if __name__ == '__main__':

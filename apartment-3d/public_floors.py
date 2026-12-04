@@ -7,9 +7,11 @@ import math
 from public_geometry import PublicScene, ROOT
 from public_furniture import lounger, palm
 from public_dining import dining_table, restaurant
+from public_plants import spa_planter
 from public_roof import roof, write_roof_plan
 
 SPA_POOL = (15.51, 21.28, 27.10, 26.33)
+OUTDOOR_POOL = (11.20, 32.40, 20.80, 36.60)
 STOREY_SLAB_DEPTH = 0.30
 
 
@@ -251,9 +253,11 @@ def playground(s, play_y):
         s.oval("oak", lx, lz, 0.17, 0.17, play_y, lh, "#ffffff")
 
 
-def parasol(s, x, z, radius=1.35, height=2.35):
-    """Sun umbrella with dark pole and 8-panel linen canopy."""
-    s.tube("frame", (x, 0.0, z), (x, height, z), 0.032)
+def parasol(s, x, z, radius=1.25, height=2.35):
+    """Sun umbrella with weighted basalt base, dark pole, and 8-panel linen canopy."""
+    s.oval("basalt", x, z, 0.34, 0.34, 0.0, 0.05, "#ffffff")
+    s.tube("frame", (x, 0.05, z), (x, height, z), 0.032)
+    s.barriers.append([x - 0.16, z - 0.16, x + 0.16, z + 0.16])
     apex = (x, height + 0.34, z)
     ring = [
         (x + radius * math.cos(i * math.tau / 8), height - 0.06, z + radius * math.sin(i * math.tau / 8))
@@ -280,9 +284,13 @@ def pool(s):
     ]:
         s.part("mosaic", x, z, w, depth, -1.25, 1.25)
         s.part("basalt", x, z, w, depth, 0, 0.025)
-    # Undulations catch the actual environment highlights. A translucent skin
-    # above the tiled basin reads differently viewed across and into the water.
-    nx, nz = 100, 42
+    pool_surface(s, SPA_POOL, 100, 42)
+    pool_ladder(s, 25.27, 25.86, b)
+
+
+def pool_surface(s, bounds, nx, nz):
+    """Slight ripples catch the reflections above the tiled basin."""
+    a, b, c, d = bounds
     points, indices = [], []
     for j in range(nz + 1):
         for i in range(nx + 1):
@@ -293,7 +301,10 @@ def pool(s):
                 k = len(points) - 1
                 indices.extend((k - nx - 2, k - 1, k, k - nx - 2, k, k - nx - 1))
     s.mesh("water", points, indices, "#ffffff")
-    for x in (25.27, 25.86):
+
+
+def pool_ladder(s, left, right, b):
+    for x in (left, right):
         s.tube("chrome", (x, 0.02, b - 0.48), (x, 0.63, b - 0.48), 0.032)
         path = [
             (x, 0.63 + 0.27 * math.sin(i * math.pi / 16), b - 0.21 - 0.27 * math.cos(i * math.pi / 16))
@@ -303,7 +314,32 @@ def pool(s):
             s.tube("chrome", p, q, 0.032)
         s.tube("chrome", path[-1], (x, -1.04, b + 0.06), 0.032)
     for y in (-0.22, -0.48, -0.74):
-        s.tube("chrome", (25.27, y, b + 0.06), (25.86, y, b + 0.06), 0.025)
+        s.tube("chrome", (left, y, b + 0.06), (right, y, b + 0.06), 0.025)
+
+
+def outdoor_pool_deck(s):
+    a, b, c, d = OUTDOOR_POOL
+    s.part("basalt", 4.6, 30.84, 21.2, 7.56, -5.20, 3.92)
+    s.part("pool-tile", a, b, c - a, d - b, -1.28, 0.08)
+    for x0, z0, x1, z1 in ((4.6, 30.84, 25.8, b), (4.6, b, a, d),
+                           (c, b, 25.8, d), (4.6, d, 25.8, 38.40)):
+        s.part("basalt", x0, z0, x1 - x0, z1 - z0, -1.28, 1.26)
+        s.part("teak", x0, z0, x1 - x0, z1 - z0, -0.02, 0.02)
+        s.floors.append([x0, z0, x1, min(z1, 38.26)])
+    s.barriers.append(list(OUTDOOR_POOL))
+    border = 0.38
+    for x, z, w, depth in ((a - border, b - border, c - a + 2 * border, border),
+                           (a - border, d, c - a + 2 * border, border),
+                           (a - border, b, border, d - b), (c, b, border, d - b)):
+        s.part("limestone", x, z, w, depth, 0.0, 0.045)
+    # Tile on the inset basin faces, separated from the structural deck.
+    for x, z, w, depth in ((a, b, .012, d - b), (c - .012, b, .012, d - b),
+                           (a + .012, b, c - a - .024, .012),
+                           (a + .012, d - .012, c - a - .024, .012)):
+        s.part("pool-tile", x, z, w, depth, -1.20, 1.23)
+    pool_surface(s, OUTDOOR_POOL, 68, 30)
+    pool_ladder(s, 19.20, 19.79, b)
+    s.barriers.append([19.16, b - 0.52, 19.83, b])
 
 
 def spa(s):
@@ -331,6 +367,9 @@ def spa(s):
     glazing(s, 24.45, 30.73, 28.41, 30.73, 2)
     s.part("glass", 23.45, 30.723, 1.0, 0.014, 2.32, s.height - 2.46)
     s.part("frame", 23.45, 30.688, 1.0, 0.084, 2.29, 0.06)
+    for x in (23.45, 24.41):
+        s.part("frame", x, 30.64, 0.04, 0.18, 0.0, 2.29)
+    s.part("satin", 23.49, 30.65, 0.92, 0.16, 0.0, 0.012)
     glazing(s, 6.11, 28.06, 12.05, 28.06, 3)
     glazing(s, 4.23, 16.48, 4.23, 26.78, 5)
     doors(s, 4.24, 19.56, 9.27, 19.56, [(5.12, 6.02), (7.42, 8.36)])
@@ -366,21 +405,19 @@ def spa(s):
     # The lower terrace gives the glazing a near foreground in front of the sea.
     # Basalt structural base sits 2 cm below a warm teak deck finish (matching п6-pool.webp & masterplan.jpg).
     s.part("basalt", 4.6, 28.06, 7.45, 2.78, -5.20, 5.18)
-    s.part("basalt", 4.6, 30.84, 21.2, 7.56, -5.20, 5.18)
     s.part("teak", 4.6, 28.06, 7.45, 2.78, -0.02, 0.02)
-    s.part("teak", 4.6, 30.84, 21.2, 7.56, -0.02, 0.02)
-    s.floors.extend([[4.6, 28.06, 12.05, 30.84], [4.6, 30.84, 25.8, 38.26]])
-    s.barriers.extend([[11.20, 32.40, 20.80, 36.60],
-                       [4.6, 28.06, 4.72, 38.26], [25.68, 30.84, 25.8, 38.26],
+    s.floors.extend([[4.6, 28.06, 12.05, 30.84], [1.55, 26.95, 4.65, 30.45]])
+    s.barriers.extend([[4.6, 30.55, 4.72, 38.26], [25.68, 30.84, 25.8, 38.26],
                        [4.6, 38.14, 25.8, 38.26],
-                       [8.0, 30.4, 9.85, 34.2]])
-    # Outdoor pool coping and turquoise water cleanly layered above the teak deck.
-    s.part("limestone", 10.82, 32.02, 10.36, 4.96, 0.002, 0.045)
-    s.part("water", 11.20, 32.40, 9.60, 4.20, 0.052, 0.012)
+                       [8.0, 30.4, 9.85, 34.2],
+                       [1.40, 26.85, 1.55, 30.55], [1.40, 26.85, 4.62, 27.00],
+                       [1.40, 30.40, 4.62, 30.55], [4.52, 26.85, 4.65, 28.15]])
+    outdoor_pool_deck(s)
     for z in (32.02, 34.65, 36.86):
         lounger(s, 22.80, z)
-    for z in (32.2, 34.6, 36.9):
-        parasol(s, 23.15, z, radius=1.32, height=2.32)
+    # Place parasols cleanly beside the loungers (x=24.45, clear of x=22.41..23.19)
+    for z in (33.30, 35.85):
+        parasol(s, 24.45, z, radius=1.22, height=2.32)
     # Left lounge seating corner at the foot of the exterior stairs (п3.webp)
     s.part("oak", 6.0, 33.85, 2.25, 0.80, 0.0, 0.14, solid=True)
     s.part("linen", 6.04, 33.89, 2.17, 0.72, 0.14, 0.28)
@@ -390,7 +427,7 @@ def spa(s):
     s.part("linen", 5.89, 34.69, 0.18, 1.47, 0.42, 0.36)
     s.oval("limestone", 7.45, 35.35, 0.48, 0.48, 0.0, 0.34, "#ffffff")
     s.barriers.append([6.97, 34.87, 7.93, 35.83])
-    parasol(s, 7.25, 34.85, radius=1.42, height=2.38)
+    parasol(s, 5.65, 36.95, radius=1.22, height=2.38)
     # Exterior staircase ascending to the open Level 1 front walkway landing (outside the lobby glass at z=29.65)
     # Landing connects right -> restaurant terrace (under pergola) and left -> pavilion rooftop yoga terrace (п3.webp)
     s.part("basalt", 4.6, 29.75, 5.4, 0.90, s.height - 0.14, 0.24)
@@ -402,17 +439,39 @@ def spa(s):
         s.part("basalt", 8.05, sz - 0.16, 1.75, 0.34, max(0.0, sy - 0.26), 0.26)
     for rx in (8.08, 9.77):
         s.tube("frame", (rx, s.height + 0.95, 30.55), (rx, 0.95, 34.10), 0.025)
-    # Adjacent left glazed pavilion ("Зал единоборств") with wooden rooftop yoga deck (masterplan.jpg).
-    # Keep strictly outside the gym wall (x <= 4.08) and south of the gym panoramic glazing (z >= 26.85).
-    s.part("frame", 1.40, 26.85, 2.68, 3.70, s.height - 0.18, 0.24)
-    s.part("teak", 1.50, 26.95, 2.48, 3.50, s.height + 0.06, 0.06)
-    s.part("glass", 1.45, 30.50, 2.60, 0.024, 0.02, s.height - 0.20)
-    s.part("glass", 1.45, 26.88, 0.024, 3.64, 0.02, s.height - 0.20)
-    s.part("glass", 1.45, 26.88, 2.60, 0.024, 0.02, s.height - 0.20)
-    for px in (1.48, 2.75, 4.02):
-        s.part("frame", px - 0.04, 30.48, 0.08, 0.08, 0.02, s.height - 0.16)
-    s.part("glass", 1.45, 30.52, 2.60, 0.03, s.height + 0.12, 1.02)
+    # Adjacent left glazed Yoga & Stretching Pavilion ("Студия йоги") with wooden rooftop deck (masterplan.jpg).
+    # Keep strictly south of the gym panoramic glazing (z >= 26.85) and open onto the pool deck at x=4.62, z=28.15..30.45.
+    s.part("basalt", 1.35, 26.80, 3.30, 3.80, -5.20, 5.18)
+    s.part("basalt", 4.12, 26.78, 2.00, 1.32, -5.20, 5.18)
+    s.part("teak", 1.40, 26.85, 3.22, 3.70, -0.02, 0.025)
+    s.part("frame", 1.40, 26.85, 3.22, 3.70, s.height - 0.18, 0.24)
+    s.part("light", 1.80, 27.30, 2.20, 0.05, s.height - 0.20, 0.025)
+    s.part("teak", 1.50, 26.95, 3.05, 3.50, s.height + 0.06, 0.06)
+    # Perimeter bottom sill & transom over the wide doorway (x=4.58, z=28.15..30.46)
+    s.part("frame", 1.41, 30.46, 3.20, 0.08, 0.0, 0.06)
+    s.part("frame", 1.41, 26.85, 3.20, 0.08, 0.0, 0.06)
+    s.part("frame", 1.41, 26.85, 0.08, 3.69, 0.0, 0.06)
+    s.part("frame", 4.54, 26.85, 0.08, 1.30, 0.0, 0.06)
+    s.part("frame", 4.54, 28.12, 0.08, 2.38, 2.34, 0.08)
+    # Thin glass walls & vertical corner/bay mullions (east doorway z=28.15..30.46 is open!)
+    s.part("glass", 1.45, 30.50, 3.13, 0.024, 0.05, s.height - 0.23)
+    s.part("glass", 1.45, 26.88, 0.024, 3.64, 0.05, s.height - 0.23)
+    s.part("glass", 1.45, 26.88, 3.13, 0.024, 0.05, s.height - 0.23)
+    s.part("glass", 4.57, 26.88, 0.024, 1.27, 0.05, s.height - 0.23)
+    s.part("glass", 4.57, 28.15, 0.024, 2.31, 2.40, s.height - 2.58)
+    for px in (1.45, 2.50, 3.55, 4.58):
+        s.part("frame", px - 0.04, 30.46, 0.08, 0.08, 0.0, s.height - 0.16)
+    for px, pz in ((1.45, 26.89), (1.45, 28.70), (2.75, 26.89), (4.58, 26.89), (4.58, 28.12)):
+        s.part("frame", px - 0.04, pz - 0.04, 0.08, 0.08, 0.0, s.height - 0.16)
+    s.part("glass", 1.45, 30.52, 3.20, 0.03, s.height + 0.12, 1.02)
     s.part("glass", 1.45, 26.88, 0.03, 3.64, s.height + 0.12, 1.02)
+    # Yoga studio interior: 3 yoga mats with bolsters, wooden bench along north wall, and potted palm
+    for mz in (27.85, 28.75, 29.65):
+        s.part("linen", 2.05, mz - 0.30, 1.72, 0.60, 0.005, 0.022)
+        s.oval("walnut", 2.22, mz, 0.10, 0.24, 0.027, 0.11, "#ffffff")
+    s.part("oak", 2.15, 27.05, 1.65, 0.38, 0.0, 0.38, solid=True)
+    s.part("linen", 2.18, 27.08, 1.59, 0.32, 0.38, 0.06)
+    spa_planter(s, 1.82, 30.08, rotation=20, scale=.87)
     # Ground-level children's wooden playground, stairs down from the pool deck & garden apron (masterplan.jpg)
     play_y = -0.75
     # 5 wide teak/stone steps descending from the left-front edge of the pool deck (x = 6.2..8.2) to ground level
@@ -438,18 +497,19 @@ def spa(s):
         s.part("frame", x - 0.03, 43.86, 0.06, 0.06, play_y + 0.34, 0.82)
     playground(s, play_y)
     # Tasteful potted botanical palms in the playground corners (matching the spa terrace)
-    palm(s, 5.25, 43.15, base=play_y)
-    palm(s, 21.65, 43.10, base=play_y)
-    palm(s, 27.46, 28.70)
-    palm(s, 24.70, 31.80)
+    spa_planter(s, 5.25, 43.15, base=play_y, rotation=65, scale=.94)
+    spa_planter(s, 21.65, 43.10, base=play_y, rotation=150)
+    spa_planter(s, 27.46, 28.70, rotation=110, scale=.93)
+    spa_planter(s, 24.70, 31.80, rotation=230, scale=.86)
     # Complete glass balustrades & posts on front (with stair opening at x=6.2..8.2), left, and right outer edges
     for x in (4.68, 6.20, 8.20, 12.6, 17.4, 22.2, 25.72):
         s.part("frame", x - 0.035, 38.22, 0.07, 0.07, -0.02, 1.04)
     s.part("glass", 4.68, 38.25, 1.52, 0.024, 0.0, 1.02)
     s.part("glass", 8.20, 38.25, 17.52, 0.024, 0.0, 1.02)
-    for z in (28.15, 31.5, 34.9):
+    # Pool deck left glass balustrade starts at z=30.55, leaving x=4.6, z=28.15..30.45 wide open into the Yoga Pavilion
+    for z in (30.55, 34.4):
         s.part("frame", 4.63, z - 0.035, 0.07, 0.07, -0.02, 1.04)
-    s.part("glass", 4.66, 28.12, 0.024, 10.14, 0.0, 1.02)
+    s.part("glass", 4.66, 30.55, 0.024, 7.71, 0.0, 1.02)
     for z in (30.92, 34.6):
         s.part("frame", 25.70, z - 0.035, 0.07, 0.07, -0.02, 1.04)
     s.part("glass", 25.73, 30.86, 0.024, 7.40, 0.0, 1.02)
@@ -476,10 +536,13 @@ def spa(s):
             s.tube("chrome", (x + dx, 0.22, 25.72), (x + dx, 1.13, 25.94), 0.037)
             s.tube("frame", (x + dx, 0.92, 25.38), (x + dx, 1.13, 25.94), 0.032)
         s.part("frame", x - 0.32, 25.90, 0.64, 0.15, 1.10, 0.32)
-    s.view("Бассейн", [28.04, 20.35], [20.8, 28.9], -0.13, "pool-day.webp")
-    s.view("У панорамных окон", [27.58, 26.89], [20.1, 31.1], -0.065, "pool-evening.webp")
+    s.view("Крытый бассейн", [28.04, 20.35], [20.8, 28.9], -0.13, "pool-day.webp", key="indoor-pool")
+    s.view("Выход на террасу", [23.95, 29.17], [23.95, 34.0], -0.10, key="terrace-exit")
+    s.view("Открытый бассейн", [21.74, 34.42], [15.7, 35.28], -0.20, key="outdoor-pool")
+    s.view("У панорамных окон", [27.58, 26.89], [20.1, 31.1], -0.065, "pool-evening.webp", key="spa-windows")
     s.view("Сауна", [17.15, 15.45], [14.95, 12.32], -0.13)
     s.view("Спортзал", [10.72, 20.36], [7.79, 26.72], -0.10)
+    s.view("Йога-павильон", [4.35, 29.25], [1.90, 28.60], -0.09)
 
 
 def lobby(s):

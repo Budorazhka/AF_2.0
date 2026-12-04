@@ -241,18 +241,25 @@ class Scene:
         )
         buf = bytearray()
 
-        def accessor(values):
+        def accessor(values, indices=False):
+            components = 1 if indices else 3
             start = len(buf)
-            buf.extend(struct.pack('<' + 'f' * len(values), *values))
-            g['bufferViews'].append(dict(buffer=0, byteOffset=start, byteLength=len(buf) - start, target=34962))
+            buf.extend(struct.pack('<' + ('I' if indices else 'f') * len(values), *values))
+            g['bufferViews'].append(dict(buffer=0, byteOffset=start, byteLength=len(buf) - start,
+                                         target=34963 if indices else 34962))
             g['accessors'].append(dict(
-                bufferView=len(g['bufferViews']) - 1, componentType=5126, count=len(values) // 3, type='VEC3',
-                min=[min(values[i::3]) for i in range(3)], max=[max(values[i::3]) for i in range(3)],
+                bufferView=len(g['bufferViews']) - 1, componentType=5125 if indices else 5126,
+                count=len(values) // components, type='SCALAR' if indices else 'VEC3',
+                min=[min(values[i::components]) for i in range(components)],
+                max=[max(values[i::components]) for i in range(components)],
             ))
             return len(g['accessors']) - 1
 
         for o in self.objects:
-            p, n = flat(o)
+            if 'n' in o:
+                p, n = ([value for vertex in o[key] for value in vertex] for key in ('v', 'n'))
+            else:
+                p, n = flat(o)
             pa, na = accessor(p), accessor(n)
             j = len(g['meshes'])
             g['materials'].append(dict(
@@ -265,7 +272,10 @@ class Scene:
                 doubleSided=True,
                 alphaMode='BLEND' if 'alpha' in o else 'OPAQUE',
             ))
-            g['meshes'].append(dict(name=o['name'], primitives=[dict(attributes={'POSITION': pa, 'NORMAL': na}, material=j)]))
+            primitive = dict(attributes={'POSITION': pa, 'NORMAL': na}, material=j)
+            if 'n' in o:
+                primitive['indices'] = accessor(o['i'], indices=True)
+            g['meshes'].append(dict(name=o['name'], primitives=[primitive]))
             g['nodes'].append(dict(name=o['name'], mesh=j, extras={'group': o['group']}))
             g['scenes'][0]['nodes'].append(j)
 
