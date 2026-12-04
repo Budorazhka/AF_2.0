@@ -11,7 +11,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "47";
+  var VERSION = "49";
   var app = null;
 
   function base() { return window.__BASE_PATH__ || ""; }

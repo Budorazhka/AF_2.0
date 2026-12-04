@@ -420,6 +420,9 @@ Object.assign(window.AF_I18N_EN, {
 
 Object.assign(window.AF_I18N_EN, {
   "Спа и бассейн": "Spa & pool",
+  "Крытый бассейн": "Indoor pool",
+  "Открытый бассейн": "Outdoor pool",
+  "Выход на террасу": "Terrace exit",
   "Лобби и кафе": "Lobby & café",
   "Ресепшен": "Reception",
   "Кафе": "Café",

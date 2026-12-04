@@ -50,6 +50,24 @@ class PublicFloorTests(unittest.TestCase):
             self.assertFalse(any(a - 0.22 < x < c + 0.22 and b - 0.22 < z < d + 0.22
                                  for a, b, c, d in scene.barriers), (x, z))
 
+    def test_spa_exit_view_leads_through_door_to_outdoor_pool(self):
+        scene = build(-1)
+        views = {v.get('key'): v for v in scene.views}
+        self.assertIn('indoor-pool', views)
+        self.assertIn('terrace-exit', views)
+        self.assertIn('outdoor-pool', views)
+        x, start = views['terrace-exit']['eye']
+        for i in range(41):
+            z = start + (32.7 - start) * i / 40
+            self.assertTrue(any(a <= x <= c and b <= z <= d for a, b, c, d in scene.floors), (x, z))
+            self.assertFalse(any(a - .22 < x < c + .22 and b - .22 < z < d + .22
+                                 for a, b, c, d in scene.barriers), (x, z))
+        self.assertFalse(any(a <= 16 <= c and b <= 34 <= d for a, b, c, d in scene.floors))
+        water = [scene.bounds(o) for o in scene.objects if o['name'] == 'water'
+                 and scene.bounds(o)[2] > 31]
+        self.assertEqual(len(water), 1)
+        self.assertLess(water[0][4], 0)
+
     def test_lobby_terrace_railing_reaches_reception_wall(self):
         scene = build(1)
         for z in (28.4, 29.2, 30.1):
